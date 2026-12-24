@@ -1,0 +1,9 @@
+.env
+node_modules/
+.DS_Store
+android/.gradle/
+android/local.properties
+android/**/build/
+*.jks
+*.keystore
+public/style.css.backup

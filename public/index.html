@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CommercePilot — AI Commerce Dashboard</title><link rel="stylesheet" href="/style.css"></head>
+<body><aside class="sidebar"><div class="brand"><span class="brandmark">✦</span><span>CommercePilot</span></div><div class="workspace"><small>WORKSPACE</small><b>My Store <i>⌄</i></b></div><nav><a class="active" href="#overview">▦ <span>Overview</span></a><a href="#products">▣ <span>Products</span></a><a href="#ai-tools">✧ <span>Claude AI Studio</span></a><a href="#meta">◉ <span>Meta Ads</span></a><a href="#tracking">⌁ <span>Tracking & Pixel</span></a><a href="#settings">⚙ <span>Connections</span></a></nav><div class="sidebottom"><div class="avatar">CP</div><div><b>Store workspace</b><small>Integration starter</small></div></div></aside>
+<main><header><div><div class="eyebrow">MONDAY, YOUR BUSINESS AT A GLANCE</div><h1>Good evening <span>✦</span></h1><p>Here’s what’s happening across your commerce tools.</p></div><button class="outline" id="refresh">↻ Refresh status</button></header>
+<section class="notice"><b>Setup mode</b><span>This is an integration-ready dashboard. Connect credentials in your private server environment to load live store and ad data. Never paste API secrets into this page.</span></section>
+<section id="overview" class="stats"><article class="stat"><div class="statlabel">INTEGRATIONS READY <span>⌁</span></div><strong id="connectedCount">0 / 4</strong><small>Claude · Shopify · Meta Pixel · Meta Ads</small></article><article class="stat"><div class="statlabel">PRODUCTS SYNCED <span>▣</span></div><strong id="productCount">—</strong><small>From your Shopify catalogue</small></article><article class="stat"><div class="statlabel">META REACH <span>◉</span></div><strong id="reach">—</strong><small>Last 7 days · requires Meta reporting</small></article><article class="stat"><div class="statlabel">META AD SPEND <span>↗</span></div><strong id="spend">—</strong><small>Last 7 days · account currency</small></article></section>
+<div class="grid"><section class="panel" id="products"><div class="panelhead"><div><h2>Product catalogue</h2><p>Read-only sync from Shopify</p></div><button class="outline small" id="syncProducts">Sync products</button></div><div id="productsState" class="empty">Connect Shopify in Connections to load your products.</div><div id="productList"></div></section>
+<section class="panel" id="ai-tools"><div class="panelhead"><div><h2>Claude AI Studio</h2><p>Generate careful, factual product copy</p></div><span class="tag purple">AI TOOLS</span></div><label>Product name</label><input id="productTitle" placeholder="e.g. Everyday insulated bottle"><label>Product details (only verified facts)</label><textarea id="productDetails" rows="4" placeholder="Material, size, colour, included items..."></textarea><button class="primary" id="generateCopy">✧ Generate product copy</button><pre id="copyResult" class="result">Your generated copy will appear here.</pre></section></div>
+<section class="panel wide" id="meta"><div class="panelhead"><div><h2>Meta Ads overview</h2><p>Facebook & Instagram campaign reporting · read-only</p></div><span class="tag">META MARKETING API</span></div><div class="metaStats"><div><small>Impressions</small><b id="impressions">—</b></div><div><small>Clicks</small><b id="clicks">—</b></div><div><small>CTR</small><b id="ctr">—</b></div><div><small>CPC</small><b id="cpc">—</b></div></div><div class="panelhead campaignhead"><div><h3>Campaigns</h3><p>Existing campaigns only; no spend or publishing actions</p></div><button class="outline small" id="loadCampaigns">Load campaigns</button></div><div id="campaignState" class="empty">Connect a business-managed Meta reporting token to view campaigns.</div><div id="campaignList"></div></section>
+<section class="panel wide" id="tracking"><div class="panelhead"><div><h2>Tracking & Pixel</h2><p>Browser-side Meta Pixel status</p></div><span class="tag">EVENT TRACKING</span></div><div class="trackingrow"><div><b>Meta Pixel</b><p>PageView tracking is enabled only when a Pixel ID is configured and consent is granted.</p></div><span id="pixelStatus" class="status">Not configured</span></div><p class="muted">Do not track visitors without appropriate notice and consent. Add the Pixel ID in the server .env file; never put an access token in frontend code.</p></section>
+<section class="panel wide" id="settings"><div class="panelhead"><div><h2>Connections</h2><p>Credentials are stored server-side in .env</p></div></div><div class="connections" id="connections"><div class="connection"><b>Claude API</b><span id="claudeState">Checking…</span></div><div class="connection"><b>Shopify Admin API</b><span id="shopifyState">Checking…</span><button class="outline small" type="button" onclick="alert('Shopify OAuth setup is not configured yet.')">Connect Shopify</button></div><div class="connection"><b>Meta Pixel</b><span id="pixelState">Checking…</span></div><div class="connection"><b>Meta Ads reporting</b><span id="metaState">Checking…</span></div></div><p class="muted">For live integrations, a store owner or authorized adult administrator should create and manage the relevant business accounts, app permissions, billing and credentials.</p></section>
+
+<style>
+#product-finder .finder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:15px 0}
+#product-finder input,#product-finder select{width:100%;padding:11px;border:1px solid #555;border-radius:8px;background:transparent;color:inherit;margin:6px 0 12px}
+#product-finder .finder-result{padding:15px;margin-top:15px;border:1px solid #777;border-radius:10px}
+#product-finder .finder-score{font-size:30px;font-weight:bold}
+#product-finder .finder-ideas{line-height:2}
+</style>
+<section class="panel wide" id="product-finder">
+ <div class="panelhead">
+  <div><h2>Product Finder</h2><p>Product opportunity and profit analysis</p></div>
+  <span class="tag purple">PRODUCT RESEARCH</span>
+ </div>
+ <p class="muted">Product details enter karo. Score ek estimate hai, guaranteed sales prediction nahi.</p>
+ <div class="finder-grid">
+  <div><label>Product name</label><input id="pfName" placeholder="e.g. Insulated bottle"></div>
+  <div><label>Product cost (₹)</label><input id="pfCost" type="number" min="0" placeholder="300"></div>
+  <div><label>Selling price (₹)</label><input id="pfPrice" type="number" min="0" placeholder="699"></div>
+  <div><label>Shipping cost (₹)</label><input id="pfShip" type="number" min="0" placeholder="60"></div>
+  <div><label>Other fees (₹)</label><input id="pfFees" type="number" min="0" placeholder="40"></div>
+  <div><label>Demand estimate</label><select id="pfDemand"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option></select></div>
+  <div><label>Competition estimate</label><select id="pfCompetition"><option value="3">Low</option><option value="2" selected>Medium</option><option value="1">High</option></select></div>
+ </div>
+ <button class="primary" type="button" onclick="analyzeProduct()">Analyze Product</button>
+ <div class="finder-result" id="pfResult" aria-live="polite">Your product analysis will appear here.</div>
+ <div class="panelhead" style="margin-top:22px"><div><h3>5 Product Ideas</h3><p>Research starting points — not verified trending products</p></div></div>
+ <ul class="finder-ideas">
+  <li>Home organization accessories</li>
+  <li>Reusable water bottles</li>
+  <li>Desk organizers</li>
+  <li>Kitchen storage accessories</li>
+  <li>Travel organizers</li>
+ </ul>
+ <div class="panelhead" style="margin-top:22px">
+  <div><h3>Live India Trends</h3><p>Google Trends se popular searches</p></div>
+ </div>
+ <button class="primary" type="button" onclick="loadIndiaTrends()">Load Live Trends</button>
+ <div class="finder-result" id="indiaTrendsResult" aria-live="polite">Button dabakar latest India search trends dekho.</div>
+ <p class="muted">Search popularity product sales ya confirmed demand ka proof nahi hai.</p>
+ <p class="muted">Ideas are examples only. Check actual demand, customer reviews, supplier quality and competition before making business decisions.</p>
+</section>
+
+
+<section class="panel wide" id="marketplace-research">
+ <div class="panelhead">
+  <div>
+   <h2>Marketplace Price Research</h2>
+   <p>Amazon, Flipkart and other marketplace comparison</p>
+  </div>
+  <span class="tag purple">PRICE RESEARCH</span>
+ </div>
+
+ <p class="muted">Marketplace par khud dekhi hui listing prices enter karo. Yeh live marketplace data nahi hai.</p>
+
+ <div class="finder-grid">
+  <div><label>Product name</label><input id="mrName" placeholder="Water Bottle"></div>
+  <div><label>Amazon price (₹)</label><input id="mrAmazon" type="number" min="0" placeholder="699"></div>
+  <div><label>Flipkart price (₹)</label><input id="mrFlipkart" type="number" min="0" placeholder="749"></div>
+  <div><label>Other marketplace price (₹)</label><input id="mrOther" type="number" min="0" placeholder="729"></div>
+  <div><label>Your product cost (₹)</label><input id="mrCost" type="number" min="0" placeholder="300"></div>
+  <div><label>Shipping and other fees (₹)</label><input id="mrFees" type="number" min="0" placeholder="100"></div>
+  <div><label>Similar listings observed</label><input id="mrCompetition" type="number" min="0" placeholder="10"></div>
+ </div>
+
+ <button class="primary" type="button" onclick="compareMarketplace()">Compare Prices</button>
+ <div class="finder-result" id="mrResult" aria-live="polite">Enter observed prices to compare.</div>
+</section>
+
+<script>
+function compareMarketplace(){
+ const get=id=>Number(document.getElementById(id).value);
+ const name=document.getElementById('mrName').value.trim()||'Product';
+ const fields=[
+  ['Amazon',get('mrAmazon')],
+  ['Flipkart',get('mrFlipkart')],
+  ['Other marketplace',get('mrOther')]
+ ];
+ const valid=fields.filter(x=>Number.isFinite(x[1])&&x[1]>0);
+ const cost=get('mrCost');
+ const fees=get('mrFees');
+ const competition=get('mrCompetition');
+ const out=document.getElementById('mrResult');
+
+ if(!valid.length){
+  out.textContent='Kam se kam ek observed marketplace price enter karo.';
+  return;
+ }
+ if(!Number.isFinite(cost)||cost<0||!Number.isFinite(fees)||fees<0||
+    !Number.isFinite(competition)||competition<0){
+  out.textContent='Please enter valid cost, fees and listing count.';
+  return;
+ }
+
+ const sorted=[...valid].sort((a,b)=>a[1]-b[1]);
+ const average=valid.reduce((sum,x)=>sum+x[1],0)/valid.length;
+ const profit=average-cost-fees;
+ const margin=average>0?(profit/average)*100:0;
+
+ out.replaceChildren();
+ const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;out.appendChild(el);};
+ add('h3',name);
+ add('h4','Observed marketplace prices');
+ valid.forEach(x=>add('p',x[0]+': ₹'+x[1].toFixed(2)));
+ add('p','Lowest observed price: ₹'+sorted[0][1].toFixed(2)+' ('+sorted[0][0]+')');
+ add('p','Average observed price: ₹'+average.toFixed(2));
+ add('h4','Estimated profit at average price');
+ add('p','₹'+profit.toFixed(2)+' per order');
+ add('p','Estimated margin: '+margin.toFixed(1)+'%');
+ add('h4','Competition observation');
+ add('p','Similar listings you counted: '+competition);
+ add('p',competition===0?'Competition data not entered.':competition<=5?'Few listings observed (manual count only).':competition<=20?'Some listings observed (manual count only).':'Many listings observed (manual count only).');
+ add('h4','Research status');
+ add('p',profit<=0?'Avoid: entered costs are not covered.':margin<15?'Research More: estimated margin is limited.':'Research More: verify demand, quality, returns and actual fees.');
+ add('small','Prices and listing count are manually entered observations. Average price is not proof of sales or market demand. Actual profit may change due to taxes, returns, discounts and platform fees.');
+}
+</script>
+<section class="panel wide" id="automatic-discovery">
+ <div class="panelhead">
+  <div>
+   <h2>Automatic Product Discovery</h2>
+   <p>India trends based product research</p>
+  </div>
+  <span class="tag purple">AUTO RESEARCH</span>
+ </div>
+ <p class="muted">Public search trends se research ideas. Sales prediction nahi.</p>
+ <button class="primary" type="button" onclick="discoverProducts()">Discover Products</button>
+ <div class="finder-result" id="discoveryResult" aria-live="polite">
+  Discover Products dabakar ideas load karo.
+ </div>
+</section>
+
+<script>
+async function discoverProducts(){
+ const out=document.getElementById('discoveryResult');
+ out.textContent='Product ideas load ho rahe hain...';
+ try{
+  const response=await fetch('/api/products/discover');
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error||'Discovery failed');
+
+  out.replaceChildren();
+  const info=document.createElement('p');
+  info.textContent='Source: '+data.source+' | Country: '+data.country+' | Trends checked: '+data.totalTrends;
+  out.appendChild(info);
+
+  const heading=document.createElement('h3');
+  heading.textContent='Top 10 Product Research Ideas';
+  out.appendChild(heading);
+
+  const list=document.createElement('ol');
+  (data.researchIdeas||[]).forEach(item=>{
+   const li=document.createElement('li');
+   li.style.marginBottom='12px';
+   const name=document.createElement('strong');
+   name.textContent=item.name;
+   const status=document.createElement('p');
+   status.textContent='Status: '+item.verdict+' | Score: Not enough data';
+   const note=document.createElement('small');
+   note.textContent=item.note;
+   li.append(name,status,note);
+   list.appendChild(li);
+  });
+  out.appendChild(list);
+
+  const matched=document.createElement('h3');
+  matched.textContent='Trend-matched products';
+  out.appendChild(matched);
+
+  const matches=data.matchedProducts||[];
+  const matchList=document.createElement('ul');
+  if(matches.length){
+   matches.forEach(item=>{
+    const li=document.createElement('li');
+    li.textContent=item.name+' — Search: '+item.matchedKeyword+' — '+item.verdict;
+    matchList.appendChild(li);
+   });
+  }else{
+   const li=document.createElement('li');
+   li.textContent='No clear product-related match in current trends.';
+   matchList.appendChild(li);
+  }
+  out.appendChild(matchList);
+
+  const disclaimer=document.createElement('p');
+  disclaimer.textContent='Important: Search trends do not prove sales, demand or profitability. Verify product quality, competition and total costs before making decisions.';
+  out.appendChild(disclaimer);
+ }catch(error){
+  out.textContent='Error: '+error.message+'. Server aur internet check karo.';
+ }
+}
+</script>
+<script>
+async function loadIndiaTrends(){
+ const out=document.getElementById('indiaTrendsResult');
+ out.textContent='India trends load ho rahe hain...';
+ try{
+  const response=await fetch('/api/trends/india');
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error||'Trends load nahi hue');
+  out.replaceChildren();
+  const heading=document.createElement('p');
+  heading.textContent='Source: '+data.source+' | Country: '+data.country;
+  out.appendChild(heading);
+  const note=document.createElement('p');
+  note.textContent=data.note;
+  out.appendChild(note);
+  const list=document.createElement('ol');
+  data.trends.forEach(item=>{
+   const li=document.createElement('li');
+   li.textContent=item.keyword+' — Approx. searches: '+(item.approximateTraffic||'Not available');
+   list.appendChild(li);
+  });
+  out.appendChild(list);
+
+  const discovery=document.createElement('div');
+  discovery.style.marginTop='20px';
+  const title=document.createElement('h3');
+  title.textContent='Top 10 Product Research Ideas';
+  discovery.appendChild(title);
+
+  const productRules=[
+   ['bottle','Reusable water bottles'],
+   ['organizer','Home and desk organizers'],
+   ['storage','Kitchen storage products'],
+   ['travel','Travel organizers'],
+   ['christmas card','Greeting cards and gift stationery'],
+   ['phone case','Phone cases and accessories'],
+   ['lamp','Decorative and study lamps'],
+   ['backpack','Bags and backpacks'],
+   ['lunch box','Lunch boxes and food containers'],
+   ['pet','Pet accessories']
+  ];
+
+  const matched=[];
+  (data.trends||[]).forEach(t=>{
+   const keyword=t.keyword.toLowerCase();
+   productRules.forEach(rule=>{
+    if(keyword.includes(rule[0]) && !matched.includes(rule[1])) matched.push(rule[1]);
+   });
+  });
+
+  const matchHeading=document.createElement('h4');
+  matchHeading.textContent='Trend-matched product ideas';
+  discovery.appendChild(matchHeading);
+
+  const matchList=document.createElement('ul');
+  if(matched.length){
+   matched.forEach(item=>{
+    const li=document.createElement('li');
+    li.textContent=item+' — related search found in Google Trends';
+    matchList.appendChild(li);
+   });
+  }else{
+   const li=document.createElement('li');
+   li.textContent='Abhi available trends mein clear product-related match nahi mila.';
+   matchList.appendChild(li);
+  }
+  discovery.appendChild(matchList);
+
+  const researchHeading=document.createElement('h4');
+  researchHeading.textContent='10 ideas for further research (not verified trends)';
+  discovery.appendChild(researchHeading);
+
+  const ideas=[
+   'Home organization accessories',
+   'Reusable water bottles',
+   'Desk organizers',
+   'Kitchen storage accessories',
+   'Travel organizers',
+   'Lunch boxes and food containers',
+   'Greeting cards and gift stationery',
+   'Phone stands and holders',
+   'Study and stationery accessories',
+   'Reusable shopping bags'
+  ];
+
+  const ideaList=document.createElement('ol');
+  ideas.forEach(item=>{
+   const li=document.createElement('li');
+   li.textContent=item;
+   ideaList.appendChild(li);
+  });
+  discovery.appendChild(ideaList);
+
+  const disclaimer=document.createElement('p');
+  disclaimer.textContent='These are research starting points, not bestseller predictions. Check real customer demand, competition, product quality and total costs before making decisions.';
+  discovery.appendChild(disclaimer);
+  out.appendChild(discovery);
+
+  if(!data.trends.length) out.append('Abhi koi trend available nahi hai.');
+ }catch(error){
+  out.textContent='Error: '+error.message+'. Server aur internet connection check karo.';
+ }
+}
+async function analyzeProduct(){
+ const val=id=>Number(document.getElementById(id).value)||0;
+ const name=document.getElementById('pfName').value.trim()||'Your product';
+ const cost=val('pfCost'),price=val('pfPrice'),ship=val('pfShip'),fees=val('pfFees');
+ const demand=val('pfDemand'),competition=val('pfCompetition');
+ const out=document.getElementById('pfResult');
+
+ if(price<=0 || cost<0 || ship<0 || fees<0){
+  out.textContent='Please enter a valid selling price and costs.';
+  return;
+ }
+
+ out.textContent='Product research chal rahi hai...';
+
+ const profit=price-cost-ship-fees;
+ const margin=(profit/price)*100;
+ let score=0;
+ score+=margin>=35?45:margin>=25?35:margin>=15?22:margin>0?10:0;
+ score+=[0,8,17,25][demand]||0;
+ score+=[0,10,5,0][competition]||0;
+ score=Math.max(0,Math.min(100,Math.round(score)));
+
+ const verdict=profit<=0?'Avoid':score>=70?'Test':score>=45?'Low Opportunity':'Avoid';
+ const reasons=[];
+ reasons.push(profit<=0?'Profit zero ya negative hai.':'Estimated profit positive hai.');
+ reasons.push(margin>=25?'Profit margin achha hai.':margin>0?'Profit margin limited hai.':'Profit margin negative hai.');
+ reasons.push(['','Demand low (manual estimate).','Demand medium (manual estimate).','Demand high (manual estimate).'][demand]);
+ reasons.push(['','Competition high (manual estimate).','Competition medium (manual estimate).','Competition low (manual estimate).'][competition]);
+
+ out.replaceChildren();
+ const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;out.appendChild(el);};
+ add('h3',name);
+ add('div',score+'/100');
+ add('h3','Estimated verdict: '+verdict);
+ add('p','Estimated profit per order: ₹'+profit.toFixed(2));
+ add('p','Estimated profit margin: '+margin.toFixed(1)+'%');
+ add('p','Cost ₹'+cost.toFixed(2)+' | Shipping ₹'+ship.toFixed(2)+' | Other fees ₹'+fees.toFixed(2));
+ add('h4','Why this result?');
+ reasons.forEach(reason=>add('p','• '+reason));
+ add('p','Next step: supplier quality, customer reviews and competitor prices manually check karo.');
+ add('small','Free Research Mode: demand and competition are your inputs, not verified market data. Score is not a sales guarantee.');
+ try{
+  const response=await fetch('/api/trends/india');
+  if(response.ok){
+   const data=await response.json();
+   const matches=(data.trends||[]).filter(t=>t.keyword.toLowerCase().includes(name.toLowerCase())||name.toLowerCase().includes(t.keyword.toLowerCase()));
+   add('h4','Google Trends match');
+   add('p',matches.length?matches.map(t=>t.keyword+' ('+(t.approximateTraffic||'traffic unavailable')+')').join(', '):'Exact product-name match nahi mila. Iska matlab demand nahi hai, aisa zaroori nahi.');
+  }
+ }catch(e){
+  add('p','Google Trends abhi check nahi ho paya.');
+ }
+}
+</script>
+
+<section class="panel wide" id="smart-ranking">
+ <div class="panelhead">
+  <div>
+   <h2>Smart Product Ranking</h2>
+   <p>Compare up to 3 products using your research data</p>
+  </div>
+  <span class="tag purple">SMART RANKING</span>
+ </div>
+ <p class="muted">Manual cost, price, fees aur competition data ke basis par comparison. Yeh sales prediction nahi hai.</p>
+ <div class="finder-grid">
+  <div><label>Product 1 name</label><input id="srName1" placeholder="Water Bottle"></div>
+  <div><label>Product 1 cost (₹)</label><input id="srCost1" type="number" min="0"></div>
+  <div><label>Product 1 selling price (₹)</label><input id="srPrice1" type="number" min="0"></div>
+  <div><label>Product 1 fees (₹)</label><input id="srFees1" type="number" min="0"></div>
+  <div><label>Product 1 similar listings</label><input id="srComp1" type="number" min="0"></div>
+  <div><label>Product 2 name</label><input id="srName2" placeholder="Desk Organizer"></div>
+  <div><label>Product 2 cost (₹)</label><input id="srCost2" type="number" min="0"></div>
+  <div><label>Product 2 selling price (₹)</label><input id="srPrice2" type="number" min="0"></div>
+  <div><label>Product 2 fees (₹)</label><input id="srFees2" type="number" min="0"></div>
+  <div><label>Product 2 similar listings</label><input id="srComp2" type="number" min="0"></div>
+  <div><label>Product 3 name</label><input id="srName3" placeholder="Travel Organizer"></div>
+  <div><label>Product 3 cost (₹)</label><input id="srCost3" type="number" min="0"></div>
+  <div><label>Product 3 selling price (₹)</label><input id="srPrice3" type="number" min="0"></div>
+  <div><label>Product 3 fees (₹)</label><input id="srFees3" type="number" min="0"></div>
+  <div><label>Product 3 similar listings</label><input id="srComp3" type="number" min="0"></div>
+ </div>
+ <button class="primary" type="button" onclick="rankProducts()">Rank Products</button>
+ <div class="finder-result" id="srResult" aria-live="polite">Product details enter karke Rank Products dabao.</div>
+</section>
+<script>
+function rankProducts(){
+ const out=document.getElementById('srResult');
+ const products=[];
+ for(let i=1;i<=3;i++){
+  const name=document.getElementById('srName'+i).value.trim();
+  if(!name) continue;
+  const cost=Number(document.getElementById('srCost'+i).value);
+  const price=Number(document.getElementById('srPrice'+i).value);
+  const fees=Number(document.getElementById('srFees'+i).value);
+  const comp=Number(document.getElementById('srComp'+i).value);
+  if(!document.getElementById('srCost'+i).value ||
+     !document.getElementById('srPrice'+i).value ||
+     !document.getElementById('srFees'+i).value ||
+     !document.getElementById('srComp'+i).value ||
+     ![cost,price,fees,comp].every(Number.isFinite) ||
+     cost<0 || price<=0 || fees<0 || comp<0){
+    out.textContent='Product '+i+': valid cost, selling price, fees aur listing count enter karo.';
+    return;
+  }
+  const profit=price-cost-fees;
+  const margin=profit/price*100;
+  products.push({name,profit,margin,comp});
+ }
+ if(!products.length){
+  out.textContent='Kam se kam ek product ka name aur details enter karo.';
+  return;
+ }
+ products.sort((a,b)=>b.margin-a.margin);
+ out.replaceChildren();
+ const add=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;out.appendChild(el);};
+ add('h3','Research comparison ranking');
+ products.forEach((p,i)=>{
+  add('h4',(i+1)+'. '+p.name);
+  add('p','Estimated profit: ₹'+p.profit.toFixed(2)+' | Margin: '+p.margin.toFixed(1)+'%');
+  add('p','Similar listings observed: '+p.comp+' (manual count)');
+  add('p',p.profit<=0?'Verdict: Avoid — entered costs are not covered.':'Verdict: Research More — verify demand, product quality, returns and actual fees.');
+ });
+ add('small','Ranking sirf entered margin ke hisaab se hai. Demand, sales, customer interest ya success verify nahi hue. Highest margin ka matlab best-selling product nahi.');
+}
+</script>
+
+<footer>CommercePilot · Private integration starter · API keys stay on your server</footer></main><script src="/app.js"></script></body></html>

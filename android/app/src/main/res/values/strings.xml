@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CommercePilot</string>
+    <string name="title_activity_main">CommercePilot</string>
+    <string name="package_name">com.shopmore.commercepilot</string>
+    <string name="custom_url_scheme">com.shopmore.commercepilot</string>
+</resources>
